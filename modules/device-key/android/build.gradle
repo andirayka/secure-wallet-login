@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.andirayka.devicekey'
+version = '1.0.0'
+
+android {
+  namespace "com.andirayka.devicekey"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    // FLAG_SECURE stays on unless a build asks for screenshots by name: -PallowScreenshots=true
+    buildConfigField "boolean", "ALLOW_SCREENSHOTS", "${findProperty('allowScreenshots') == 'true'}"
+  }
+  buildFeatures {
+    buildConfig true
+  }
+}
+
+dependencies {
+  implementation 'androidx.biometric:biometric:1.1.0'
+}
