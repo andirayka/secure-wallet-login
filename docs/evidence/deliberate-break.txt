@@ -1,0 +1,55 @@
+== BREAK: a challenge can be answered twice
+   removed from server/server.mjs: if (entry.used) return reject('replayed');
+✖ a signed answer works once
+✖ a wrong answer spends the challenge
+ℹ tests 25
+ℹ pass 23
+ℹ fail 2
+
+== BREAK: challenges never expire
+   removed from server/server.mjs: if (now() >= entry.expiresAt) return reject('expired');
+✖ a challenge is valid up to, but not at, its expiry time
+ℹ tests 25
+ℹ pass 24
+ℹ fail 1
+
+== BREAK: the app ignores an invalidated key
+   removed from src/flow.ts: if (status === 'invalidated') return
+✖ an invalidated key asks for the PIN, with no prompt and no request
+ℹ tests 25
+ℹ pass 24
+ℹ fail 1
+
+== BREAK on the emulator: .setInvalidatedByBiometricEnrollment(false) in DeviceKeyModule.kt
+   Release APK rebuilt with that one change. The run used a temporary copy of the verify script that, if a
+   prompt opened after the second enrolment, touched finger 2 and printed the server records. That copy also
+   skipped the assertion on KeyInfo.invalidatedByEnrollment that the script had then. The value printed below
+   was true although the key was built with false, so the assertion was removed from the script.
+
+date      2026-12-25T03:55:33.812Z
+device    sdk_gphone64_arm64 (emulator), API 36, google/sdk_gphone64_arm64/emu64a:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys
+build     release APK, expo 58.1.5, react-native 0.88.2, expo-secure-store 58.0.4, androidx.biometric 1.1.0
+server    local stand-in, challenge lifetime 15 s, 5 PIN tries
+
+NO BIOMETRIC  A screen lock PIN but no fingerprint
+  PASS  naive: refused with an explanation, and no request reached the server
+  PASS  safe: refused with an explanation, and no request reached the server
+
+CONTROL  One fingerprint: both modes open the wallet
+        enrolled fingerprint 1
+  PASS  a finger that is not enrolled (2) does nothing
+  PASS  naive: finger 1 opens the wallet with the stored token
+  PASS  the wallet window has FLAG_SECURE (docs/images/flag-secure.png is what a screen capture gets)
+        KeyInfo of the new key: {"securityLevel":"software","authRequired":true,"authValiditySeconds":0,"authEnforcedBySecureHardware":false,"invalidatedByEnrollment":true}
+        (assertion skipped in this run: invalidatedByEnrollment is true, expected true)
+  PASS  safe: finger 1 signs the challenge, the server verifies it with key 0dfee381c9f01eff
+  PASS  the wallet PIN is not in the app log or in any file of the app
+
+SECOND FINGERPRINT  Someone who knows the screen lock PIN adds their finger
+        enrolled fingerprint 2 in Android Settings
+  PASS  naive: the new finger opens the wallet
+        a prompt opened and finger 2 passed it, server records: ["challenge","login_ok","wallet_opened"]
+
+FAILED  Error: Timed out after 30000 ms: /^Fingerprints changed$/ on the screen
+screen  ["Demo User","Balance (made up)","IDR 1,250,000","Opened by a signature that the server checked.","Lock","Lock"]
+CLEAN UP  screen lock PIN removed, 0 fingerprints enrolled, app uninstalled

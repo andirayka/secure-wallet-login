@@ -1,0 +1,46 @@
+date      2026-12-25T04:09:39.778Z
+device    sdk_gphone64_arm64 (emulator), API 36, google/sdk_gphone64_arm64/emu64a:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys
+build     release APK, expo 58.1.5, react-native 0.88.2, expo-secure-store 58.0.4, androidx.biometric 1.1.0
+server    local stand-in, challenge lifetime 15 s, 5 PIN tries
+
+NO BIOMETRIC  A screen lock PIN but no fingerprint
+  PASS  naive: refused with an explanation, and no request reached the server
+  PASS  safe: refused with an explanation, and no request reached the server
+
+CONTROL  One fingerprint: both modes open the wallet
+        enrolled fingerprint 1
+  PASS  a finger that is not enrolled (2) does nothing
+  PASS  naive: finger 1 opens the wallet with the stored token
+  PASS  the wallet window has FLAG_SECURE (docs/images/flag-secure.png is what a screen capture gets)
+        KeyInfo of the new key: {"securityLevel":"software","authRequired":true,"authValiditySeconds":0,"authEnforcedBySecureHardware":false,"invalidatedByEnrollment":true}
+  PASS  safe: finger 1 signs the challenge, the server verifies it with key fb3815c4d3b4fea5
+  PASS  the wallet PIN is not in the app log or in any file of the app
+
+SECOND FINGERPRINT  Someone who knows the screen lock PIN adds their finger
+        enrolled fingerprint 2 in Android Settings
+  PASS  naive: the new finger opens the wallet
+  PASS  safe: refused, explains why, and asks for the wallet PIN. No prompt, no request
+  PASS  a wrong PIN enrols nothing
+  PASS  the right PIN enrols a new key c258197e6513b835, which replaces fb3815c4d3b4fea5
+  PASS  safe: after the PIN, finger 2 signs in with the new key
+
+REPLAY  The answer the phone just sent, sent again
+  PASS  the server rejects it: replayed
+
+ANOTHER KEY  A fresh challenge, signed by a key that was not enrolled (made on this computer)
+  PASS  the server rejects it: bad_signature
+
+EXPIRED  The finger arrives after the challenge's 15 s
+  PASS  the phone signed, and the server rejected it: expired
+
+CANCEL  The prompt is closed with its Cancel button
+  PASS  safe: the wallet stays closed, and no login and no wallet read reached the server
+  PASS  naive: the wallet stays closed, and no login and no wallet read reached the server
+
+TOO MANY WRONG PINS
+  PASS  after 5 wrong PINs the right one is refused too, and no key or token was ever enrolled
+  PASS  the wallet PIN is not in the app log or in any file of the app
+
+ALL 8 SCENARIOS PASSED
+
+CLEAN UP  screen lock PIN removed, 0 fingerprints enrolled, app uninstalled
